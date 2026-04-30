@@ -8,11 +8,12 @@ This page covers everything you need to get HybridBehaviour building and integra
 
 | Requirement | Minimum version | Notes |
 |---|---|---|
-| C++ compiler | C++20 | GCC 12+, Clang 14+, or MSVC 19.29+ |
-| CMake | 3.20+ | Used for the example project |
+| C++ compiler | C++20 | Defaults to `g++` (GCC 12+ recommended); Clang 14+ also works |
+| make | any | Standard GNU make |
+| ncursesw | any | Preferred; the build falls back to plain `ncurses` if unavailable |
 | Git | any | For cloning |
 
-HybridBehaviour itself is header-only. The only mandatory files are:
+HybridBehaviour itself is header-only. The only mandatory files for your own project are:
 
 ```
 HybridBehaviour.h
@@ -21,7 +22,24 @@ HbsTypes.h
 TickTrace.h
 ```
 
-The example project additionally requires **ncurses** (for its terminal display).
+The example project additionally requires **ncursesw** (or **ncurses**) for its terminal visualisation.
+
+### Installing ncursesw
+
+On Debian / Ubuntu:
+```bash
+sudo apt install libncursesw5-dev
+```
+
+On Fedora / RHEL:
+```bash
+sudo dnf install ncurses-devel
+```
+
+On macOS (Homebrew):
+```bash
+brew install ncurses
+```
 
 ---
 
@@ -36,29 +54,61 @@ cd HybridBehaviour
 
 ## Building the example project
 
-> ⚠️ **Note:** Full build instructions will be finalised when the repository reaches its first stable release. The steps below reflect the expected structure — check the repository `README` for any updates.
+The project uses a standard Makefile. From the repository root:
 
 ```bash
-mkdir build && cd build
-cmake ..
-cmake --build .
+make
 ```
 
-To run the included soccer simulation example:
+This builds both targets. To build them individually:
 
 ```bash
-./HbsExample
+make soccerGridSim      # minimal simulation demo (no HybridBehaviour)
+make behaviourExample   # HybridBehaviour demo with TickTrace visualisation
+```
+
+### Choosing a compiler
+
+The Makefile defaults to `g++`. To use a different compiler or version, edit the `CXX` line near the top of the Makefile:
+
+```makefile
+CXX = g++          # change to e.g. g++-13 or clang++
+```
+
+or override on the command line without editing the file:
+
+```bash
+make CXX=clang++
+make CXX=g++-13
 ```
 
 ---
 
-## Integrating into your own project
+## Running the examples
 
-HybridBehaviour is header-only, so integration is straightforward.
+### `soccerGridSim`
 
-### Option A — copy the headers
+A minimal soccer simulation with a simple hardcoded behaviour. Does **not** use HybridBehaviour. Useful for understanding the simulation environment before looking at the behaviour layer.
 
-Copy the four core headers into your project's include path:
+```bash
+./soccerGridSim
+```
+
+### `behaviourExample`
+
+The full HybridBehaviour example. Runs the soccer simulation with agents driven by the behaviour framework, and displays a per-player **TickTrace** panel in the terminal showing which tasks executed each tick, their current state, and timing information.
+
+```bash
+./behaviourExample
+```
+
+The terminal is split into three sections: the field at the top, a key-menu bar, and per-player trace panels below. Wide-character support (`ncursesw`) is used where available for better rendering.
+
+---
+
+## Integrating HybridBehaviour into your own project
+
+HybridBehaviour is header-only. Copy the four core headers into your project's include path:
 
 ```
 HybridBehaviour.h
@@ -73,32 +123,10 @@ Then in any file that defines or calls tasks:
 #include "HybridBehaviour.h"
 ```
 
-### Option B — add as a subdirectory (CMake)
-
-If your project uses CMake you can add HybridBehaviour as a subdirectory or use `FetchContent`:
-
-```cmake
-# In your CMakeLists.txt
-add_subdirectory(extern/HybridBehaviour)
-target_link_libraries(MyTarget PRIVATE HybridBehaviour)
-```
-
-> ⚠️ A proper CMake install target is planned. The exact target name may change — check the repository `CMakeLists.txt`.
-
----
-
-## Compiler flags
-
-HybridBehaviour requires C++20. Make sure your build system enables it:
-
-```cmake
-target_compile_features(MyTarget PRIVATE cxx_std_20)
-```
-
-or with raw flags:
+Make sure your build enables C++20:
 
 ```bash
-g++ -std=c++20 ...
+g++ -std=c++20 -I path/to/hbs/headers myfile.cpp -o myprogram
 ```
 
 ---
@@ -138,7 +166,13 @@ int main()
 }
 ```
 
-If it compiles and prints `Hello from HybridBehaviour!` your setup is correct.
+Compile and run:
+
+```bash
+g++ -std=c++20 -I path/to/hbs/headers test_hbs.cpp -o test_hbs
+./test_hbs
+# Hello from HybridBehaviour!
+```
 
 ---
 
