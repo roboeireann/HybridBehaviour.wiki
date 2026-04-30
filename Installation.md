@@ -31,16 +31,6 @@ On Debian / Ubuntu:
 sudo apt install libncursesw5-dev
 ```
 
-On Fedora / RHEL:
-```bash
-sudo dnf install ncurses-devel
-```
-
-On macOS (Homebrew):
-```bash
-brew install ncurses
-```
-
 ---
 
 ## Cloning the repository
