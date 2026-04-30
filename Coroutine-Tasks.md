@@ -182,19 +182,6 @@ CORO_AWAIT(kickTask());
 
 ---
 
-## Yield variants for terminal status
-
-In rare cases a task needs to signal `SUCCESS` or `FAILURE` while remaining re-entrable on the next tick (rather than holding terminal status). Use:
-
-```cpp
-CORO_YIELD_SUCCESS();   // return SUCCESS this tick, but resume here next tick
-CORO_YIELD_FAILURE();   // return FAILURE this tick, but resume here next tick
-```
-
-This is unusual — most tasks should use `CORO_SUCCESS()` / `CORO_FAILURE()` and rely on auto-reset for re-entry.
-
----
-
 ## Common patterns
 
 ### The main-loop pattern
