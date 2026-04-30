@@ -55,18 +55,16 @@ These are used inside a coroutine body (between `CORO_BEGIN()` and `CORO_END()`)
 | Macro | Returns | Description |
 |---|---|---|
 | `CORO_BEGIN()` | — | Opens the coroutine body. Must be the first statement. |
-| `CORO_END()` | `SUCCESS` | Closes the body. Execution reaching here returns `SUCCESS`. |
-| `CORO_END_SUCCESS()` | `SUCCESS` | Synonym for `CORO_END()`. |
+| `CORO_END()` | `SUCCESS` | Closes the body. Execution reaching here returns `SUCCESS`. Use this variant when the coro never really ends.|
+| `CORO_END_SUCCESS()` | `SUCCESS` | Closes the body, returning `SUCCESS`. Prefer to `CORO_END()` when caller cares about `SUCCESS` |
 | `CORO_END_FAILURE()` | `FAILURE` | Closes the body, returning `FAILURE`. |
 | `CORO_YIELD()` | `RUNNING` | Suspend and return `RUNNING`. Resume here next tick. |
-| `CORO_YIELD_SUCCESS()` | `SUCCESS` | Suspend and return `SUCCESS`. Resume here next tick. Rare. |
-| `CORO_YIELD_FAILURE()` | `FAILURE` | Suspend and return `FAILURE`. Resume here next tick. Rare. |
 | `CORO_AWAIT(expr)` | — | Tick `expr` until it returns non-`RUNNING`, then yield once more (tail yield). Use for child tasks. |
 | `CORO_AWAIT_NO_TAIL_YIELD(expr)` | — | Like `CORO_AWAIT` but without the tail yield. |
 | `CORO_UNTIL(cond, stmt)` | — | Execute `stmt` and yield each tick until `cond` is true. |
 | `CORO_WHILE(cond, stmt)` | — | Execute `stmt` and yield each tick while `cond` is true. |
-| `CORO_SUCCESS()` | `SUCCESS` | Immediately return `SUCCESS` from anywhere in the body. |
-| `CORO_FAILURE()` | `FAILURE` | Immediately return `FAILURE` from anywhere in the body. |
+| `CORO_SUCCESS()` | `SUCCESS` | Immediately return `SUCCESS` from anywhere in the body. Cannot resume without reset. |
+| `CORO_FAILURE()` | `FAILURE` | Immediately return `FAILURE` from anywhere in the body. Cannot resume without reset. |
 | `CORO_RETURN(status)` | `status` | Return a dynamic terminal status. `status` must not be `RUNNING`. |
 | `CORO_STATE(name)` | — | Mark a named stage; resets state-duration timer. Appears in TickTrace. |
 
