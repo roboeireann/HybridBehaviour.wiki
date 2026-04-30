@@ -91,11 +91,9 @@ THIS_TASK.trace("x={}", x) // write a debug string to the TickTrace for this tas
 
 ### Auto-reset
 
-If a task is **not called** in a given tick, its context is automatically reset to the initial state at the start of the next time it *is* called. This is the mechanism that provides clean re-entry without explicit housekeeping.
+If a task is **not called** in a given tick, its context is automatically reset to the initial state at the start of the next time it *is* called. This is the mechanism that provides clean re-entry without explicit housekeeping. **Not ticking a task for one or more cycles resets it**.
 
 For example, if a parent task stops calling `approachBallTask()` for several ticks (because the robot has switched to a different role) and then calls it again, `approachBallTask` will restart from the beginning as if it had never run before.
-
-The rule is simple: **not ticking a task for one or more cycles resets it**.
 
 ---
 
