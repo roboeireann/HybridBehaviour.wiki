@@ -165,6 +165,43 @@ Close the coroutine body. `CORO_END()` and `CORO_END_SUCCESS()` are synonyms —
 
 ---
 
+## Terminal-yield macros
+
+Terminal-yield macros are not commonly used; they are used to make a coroutine capable of cycling in its terminal state.
+
+`CORO_YIELD_SUCCESS()` and `CORO_YIELD_FAILURE()`
+Suspend the coroutine and return `SUCCESS` or `FAILURE` to the caller **while
+retaining the resume point**. 
+
+This is the only way to make a coroutine *capable* of cycling in its terminal
+state (see [Task terminal behaviour](#task-terminal-behaviour)). Cycling will only occur
+if the caller wraps the task with `HBS_CYCLE` or
+`HBS_TRY_CYCLE`. Without a decorator the task auto-resets as normal because it has reached a terminal state.
+
+The typical pattern in the cororoutine itself is a guarded loop: the yield fires each tick while the
+condition holds, and execution continues normally once it no longer does.
+
+```cpp
+while (thePerception.batteryLevel < MIN_BATTERY)
+{
+    requestCharge();
+    CORO_YIELD_FAILURE();   // signal failure each tick until resolved
+}
+// battery restored — continue with normal execution
+```
+
+A cororoutine that is capable of terminal state cycling like the example above, will only cycle if specifically requested at the call site.
+
+```cpp
+CYCLE(goToTacticPose(...)); // don't reset just because it succeeds
+```
+
+Note that `CORO_YIELD_SUCCESS()` and `CORO_YIELD_FAILURE()` behave like
+`CORO_YIELD()` in every respect except the status returned to the caller —
+the same restrictions around local variables and control flow apply.
+
+---
+
 ## Naming execution stages: `CORO_STATE`
 
 `CORO_STATE(name)` marks a named stage within a coroutine. It updates the context's state name and resets the state-duration timer. This is useful for tracing and debugging — the stage name appears in `TickTrace` output.
