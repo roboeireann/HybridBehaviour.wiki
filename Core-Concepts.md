@@ -16,7 +16,7 @@ Every task produces one of three status values each time it is called:
 | `Hbs::SUCCESS` | Completed successfully |
 | `Hbs::FAILURE` | Completed, but the goal was not met or the task was not applicable |
 
-`FAILURE` does **not** mean an error occurred. It is a normal signal used to indicate non-applicability (e.g. "I can't intercept the ball — try the next option").
+`FAILURE` does **not** necessarily mean an error occurred. It can be used as a normal signal used to indicate non-applicability (e.g. "I can't intercept the ball — fall back to the next alternative behaviour").
 
 ---
 
