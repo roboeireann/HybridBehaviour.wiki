@@ -22,7 +22,7 @@ Every task produces one of three status values each time it is called:
 
 ## The tick model
 
-HybridBehaviour is **synchronous and tick-driven**. Your robot or agent has a main control loop that runs at a fixed rate (30–60 Hz or higher). Each iteration of that loop is one **tick**. The sequence within a tick is always:
+HybridBehaviour is **synchronous and tick-driven**. Your robot or agent has a main control loop that normally runs at a fixed rate (though the framework does not directly depend on fixed periods). Each iteration of that loop is one **tick**. The sequence within a tick is always:
 
 1. Update perception / world model
 2. Call `HBS_BEGIN_TICK(currentTime)` to advance the framework clock
@@ -45,7 +45,7 @@ class MyRobot
 public:
     HBS_ENV();          // declares Hbs::Env hbsEnv
 
-    // ... tasks go here ...
+    // ... task declarations/definitions go here ...
 
     void tick(float t)
     {
@@ -68,9 +68,9 @@ Each task has a **`Context`** object (e.g. `myTask_ctx`) that persists for the l
 - The coroutine resume point (or current HSM state)
 - The last-returned `Status`
 - Task and state start times / tick counts
-- A pointer to the task's `VARS` storage
+- A pointer to the task's variables (`VARS`) storage
 
-You normally do not touch the context directly. The macros access it transparently. However, you can read it via the `TASK(name)` macro to inspect the status of a sibling or child task after it has run:
+You normally do not touch the context directly. The macros access it transparently. However, you can read it via the `TASK(taskName)` macro to inspect the status of a sibling or child task after it has run:
 
 ```cpp
 CORO_AWAIT(approachBallTask());
@@ -193,11 +193,40 @@ The class name in the tuple is required for out-of-class definitions. For inline
 
 ---
 
-## Hold-terminal-status (coroutines)
+## Task terminal behaviour
 
-Once a coroutine task returns `SUCCESS` or `FAILURE`, it will keep returning that status on subsequent ticks **without re-executing**, until it is auto-reset (i.e. not ticked for at least one cycle). This means a parent can safely call a finished child task in a loop without the child re-running unexpectedly.
+Both coroutine and HSM tasks share the same terminal-status rules.
 
-HSM tasks do not have this property — they are re-entered every tick regardless.
+### Default: auto-reset
+
+When a task returns `SUCCESS` or `FAILURE` and is subsequently called again, it
+**restarts from its initial state automatically**. No explicit reset is needed in
+the caller.
+
+A task is also auto-reset if it was not ticked for at least one cycle (tick-gap
+reset), regardless of its current status.
+
+### Cycling in terminal state
+
+A task is capable of cycling in its terminal state, returning `SUCCESS` or `FAILURE` repeatedly **without restarting**, if it
+explicitly retains a resume point at the terminal return:
+
+- **Coroutines:** use `CORO_YIELD_SUCCESS()` or `CORO_YIELD_FAILURE()` inside a
+  loop that checks for the success or failure condition to remain present. The task suspends at that point and resumes there each tick.
+  :warning: `CORO_SUCCESS`, `CORO_FAILURE`, `CORO_END_SUCCESS`, `CORO_END_FAILURE`, and `CORO_END` always enforce an auto-reset.
+- **HSMs:** declare a `HSM_SUCCESS_STATE` or `HSM_FAILURE_STATE`. The state body
+  re-executes every tick for as long as the task remains in it.
+
+Cycling in terminal state is only performed if the task is capable of it and the terminal state is explicitly requested with one of the following decorators:
+
+| Decorator | Behaviour |
+|---|---|
+| `HBS_CYCLE(expr)` | Requests cycling. Asserts in debug that the task is capable. Release-mode fallback on an incapable task is auto-reset. |
+| `HBS_TRY_CYCLE(expr)` | Requests cycling opportunistically; falls back to auto-reset silently if the task is not capable. Intended for top-level registry-driven behaviour selection. |
+
+> [!NOTE]
+> the auto-reset rules above only apply when a task has reached terminal status. A task that remains RUNNING indefinitely will not auto-reset unless it misses a tick.
+
 
 ---
 
