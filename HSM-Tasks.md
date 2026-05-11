@@ -112,17 +112,19 @@ Each state body can contain up to three ordered sections. Write them in this ord
 
 ### `HSM_TRANSITIONS`
 
-A block of transition logic. It executes every tick **except the first tick in this state** (the "entry tick"). Put all `HSM_GOTO` calls here.
+A block of transition logic. It executes every tick **except the first tick in this state after a transition** (the "entry tick"). Put all `HSM_GOTO` calls here.
 
 ```cpp
 HSM_TRANSITIONS
 {
-    if (lostBall())     HSM_GOTO(searching);
-    if (goalScored())   HSM_GOTO(celebrating);
+    if (lostBall())   HSM_GOTO(searching);
+    if (goalScored()) HSM_GOTO(celebrating);
 }
 ```
 
-The reason entry ticks are excluded is to allow entry code to run and set up state before transitions are evaluated, preventing immediate transitions on entry.
+> [NOTE!]
+> The reason entry ticks are excluded after a transition is to prevent a chain of transitions without ever executing the state bodies. However the transition block of the `HSM_INITIAL_STATE` **is** executed during the first tick after auto-reset as we don't consider there to be any initial transition into the initial state in this case.
+
 
 ### `HSM_ON_ENTRY`
 
@@ -136,7 +138,7 @@ HSM_ON_ENTRY
 }
 ```
 
-`HSM_TRANSITIONS` and `HSM_ON_ENTRY` are mutually exclusive on the entry tick. Write `HSM_TRANSITIONS` first, then `HSM_ON_ENTRY`.
+`HSM_TRANSITIONS` and `HSM_ON_ENTRY` are mutually exclusive on the entry tick (except in the HSM_INITIAL_STATE as noted above). Is it usually clearest to write `HSM_TRANSITIONS` first, then `HSM_ON_ENTRY`.
 
 ### State body
 
@@ -147,8 +149,6 @@ HSM_STATE(role_disputed)
 {
     int closest = closestToBall();      // computed every tick
 
-    HSM_ON_ENTRY { disputeTicks = 1; }
-
     HSM_TRANSITIONS
     {
         if (disputeResolved(closest))   HSM_GOTO(role_stable);
@@ -158,6 +158,8 @@ HSM_STATE(role_disputed)
             HSM_GOTO(role_stable);
         }
     }
+
+    HSM_ON_ENTRY { disputeTicks = 1; }
 
     // body — executes every tick
     if (closest != disputedBallPlayerIdx)
@@ -176,7 +178,7 @@ HSM_STATE(role_disputed)
 
 ### `HSM_GOTO(targetState)`
 
-Transitions to `targetState` immediately. Use only inside `HSM_TRANSITIONS` or `HSM_GLOBAL_TRANSITIONS`. You may include action code (variable assignments, function calls) on the same line or in a preceding block within the `HSM_TRANSITIONS` guard before the `HSM_GOTO` — this corresponds to UML2 transition action semantics.
+Transitions to `targetState` immediately. **Only use inside `HSM_TRANSITIONS` or `HSM_GLOBAL_TRANSITIONS`**. You may include short run-to-completion action code (variable assignments, function calls) on the same line or in a preceding block within the `HSM_TRANSITIONS` guard before the `HSM_GOTO` — this provides transition-action (effect) semantics.
 
 ```cpp
 HSM_TRANSITIONS
@@ -254,24 +256,14 @@ HSM tasks set their own status implicitly through `HSM_STATE`, `HSM_SUCCESS_STAT
 ```cpp
 HSM_STATE(waiting_for_child)
 {
-    Hbs::Status s = childTask();
     HSM_TRANSITIONS
     {
-        if (s == Hbs::SUCCESS) HSM_GOTO(child_succeeded);
-        if (s == Hbs::FAILURE) HSM_GOTO(child_failed);
+        if (TASK(childTask).succeeded()) HSM_GOTO(child_succeeded);
+        else if (TASK(childTask).failed()) HSM_GOTO(child_failed);
     }
+
+    childTask();
 }
-```
-
----
-
-## Checking `isStateEntry_()` manually
-
-Inside any state body, `ctx.isStateEntry_()` returns `true` on the entry tick. You generally use `HSM_ON_ENTRY` instead, but the raw predicate is available if you need it in an expression context:
-
-```cpp
-if (ctx.isStateEntry_())
-    logEntry();
 ```
 
 ---
