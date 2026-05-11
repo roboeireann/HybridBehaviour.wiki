@@ -6,7 +6,7 @@ Coroutine tasks are the workhorses of HybridBehaviour. They let you write multi-
 
 ## How coroutine tasks work
 
-A coroutine task body executes like a normal function, but `CORO_YIELD()` and `CORO_AWAIT()` **suspend** it — they return `RUNNING` to the caller and remember exactly where execution paused. On the next tick, execution resumes from that exact point.
+A coroutine task body executes like a normal function, but a `CORO_YIELD()` **suspends** it — it returns `RUNNING` to the caller and remembers exactly where execution paused. On the next tick, execution resumes from that exact point. (Macros that YIELD internally suspend the coroutine similarly, e.g. `CORO_AWAIT`, `CORO_UNTIL`, `CORO_WHILE`, etc.)
 
 This is implemented using a `switch`-based stackless coroutine technique (inspired by Simon Tatham's coroutines-in-C). There is no heap allocation per suspension point and no OS thread involved.
 
@@ -118,9 +118,9 @@ if (TASK(approachBallTask).failed())
     continue;   // ball disappeared — loop and try again
 ```
 
-### `CORO_AWAIT_NO_TAIL_YIELD(task_expression)`
+### `CORO_AWAIT_NO_TAIL(task_expression)`
 
-Like `CORO_AWAIT` but without the tail yield. The statement immediately after the macro executes in the same tick that the child finishes. Use this only when you are certain you want to do two things in one tick.
+Like `CORO_AWAIT` but without the tail yield. The statement immediately after the macro executes in the same tick that the awaited child finishes. Use this only when you are certain you want to do two things in one tick or if you know that the awaited child doesn't do any real work when it returns a terminal status.
 
 ### `CORO_UNTIL(condition, statement_or_block)`
 
